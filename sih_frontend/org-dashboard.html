@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>EmailGuard AI — Organisation Dashboard</title>
+  <link rel="icon" type="image/x-icon" href="assets/favicon.ico"/>
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png"/>
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png"/>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{background:#0d1117;font-family:'Segoe UI',sans-serif;min-height:100vh;color:#cdd9e5}
+
+    nav{background:#161b22;border-bottom:1px solid #21262d;padding:0 32px;height:60px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+    .nav-left{display:flex;align-items:center;gap:16px}
+    .nav-logo{font-size:18px;font-weight:700;color:#fff;display:flex;align-items:center;gap:10px}
+    .nav-logo img{width:34px;height:34px;border-radius:8px;background:#fff;padding:3px;object-fit:contain}
+    .nav-logo span{color:#6366f1}
+    .nav-badge{background:rgba(99,102,241,0.1);border:1px solid rgba(99,102,241,0.3);color:#6366f1;font-size:10px;padding:3px 10px;border-radius:20px;letter-spacing:1px;text-transform:uppercase}
+    .org-tag{font-size:12px;color:#8b949e}
+    .org-tag span{color:#fff;font-weight:600}
+    .nav-right{display:flex;align-items:center;gap:16px}
+    .logout-btn{background:transparent;border:1px solid #30363d;color:#8b949e;padding:7px 16px;border-radius:8px;font-size:13px;cursor:pointer;transition:all 0.2s}
+    .logout-btn:hover{border-color:#ff4545;color:#ff4545}
+
+    .main{max-width:1200px;margin:0 auto;padding:36px 24px}
+    .page-header{margin-bottom:32px}
+    .page-header h1{font-size:24px;font-weight:700;color:#fff;margin-bottom:6px}
+    .page-header p{color:#8b949e;font-size:14px}
+
+    .stats-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-bottom:32px}
+    .stat-card{background:#161b22;border:1px solid #21262d;border-radius:12px;padding:20px 22px}
+    .stat-label{font-size:12px;color:#8b949e;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:8px}
+    .stat-value{font-size:28px;font-weight:700;color:#fff}
+    .stat-value.red   {color:#ff4545}
+    .stat-value.green {color:#3fb950}
+    .stat-value.gold  {color:#ffd700}
+    .stat-value.cyan  {color:#00d4ff}
+    .stat-value.purple{color:#6366f1}
+
+    .section-title{font-size:14px;font-weight:600;color:#fff;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+    .section-title::after{content:'';flex:1;height:1px;background:#21262d}
+
+    /* BATCH UPLOAD */
+    .upload-area{background:#161b22;border:2px dashed #30363d;border-radius:12px;padding:48px;text-align:center;margin-bottom:32px;transition:all 0.2s;cursor:pointer}
+    .upload-area:hover{border-color:#6366f1;background:rgba(99,102,241,0.04)}
+    .upload-area.dragover{border-color:#6366f1;background:rgba(99,102,241,0.08)}
+    .upload-icon{font-size:44px;margin-bottom:14px}
+    .upload-area h3{color:#fff;font-size:17px;font-weight:600;margin-bottom:6px}
+    .upload-area p{color:#8b949e;font-size:13px;margin-bottom:20px}
+    .upload-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+    .btn-primary{background:#6366f1;color:#fff;border:none;border-radius:8px;padding:10px 24px;font-size:13px;font-weight:700;cursor:pointer;transition:opacity 0.2s}
+    .btn-primary:hover{opacity:0.88}
+    .btn-secondary{background:transparent;border:1px solid #30363d;color:#8b949e;border-radius:8px;padding:10px 24px;font-size:13px;cursor:pointer;transition:all 0.2s}
+    .btn-secondary:hover{border-color:#6366f1;color:#6366f1}
+    #fileInput{display:none}
+
+    /* QUEUE */
+    .queue-card{background:#161b22;border:1px solid #21262d;border-radius:12px;margin-bottom:32px;overflow:hidden;display:none}
+    .queue-header{padding:14px 22px;border-bottom:1px solid #21262d;display:flex;justify-content:space-between;align-items:center}
+    .queue-header h3{font-size:14px;color:#fff;font-weight:600}
+    .queue-list{padding:12px 16px;display:flex;flex-direction:column;gap:8px;max-height:320px;overflow-y:auto}
+    .queue-item{background:#0d1117;border:1px solid #21262d;border-radius:10px;padding:12px 16px}
+    .queue-item-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+    .queue-filename{font-size:13px;color:#fff;font-weight:500}
+    .queue-status{font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px}
+    .queue-status.waiting  {background:rgba(139,148,158,0.15);color:#8b949e}
+    .queue-status.analyzing{background:rgba(99,102,241,0.15);color:#6366f1}
+    .queue-status.phishing {background:rgba(255,69,69,0.15);color:#ff4545}
+    .queue-status.legitimate{background:rgba(63,185,80,0.15);color:#3fb950}
+    .queue-status.uncertain{background:rgba(255,215,0,0.15);color:#ffd700}
+    .queue-status.error    {background:rgba(255,69,69,0.1);color:#ff6b6b}
+    .progress-bar-wrap{background:#21262d;border-radius:4px;height:4px;overflow:hidden}
+    .progress-bar{height:100%;border-radius:4px;background:#6366f1;transition:width 0.4s ease;width:0%}
+    .progress-bar.done{background:#3fb950}
+    .progress-bar.fail{background:#ff4545}
+    .queue-meta{margin-top:6px;font-size:11px;color:#8b949e}
+
+    /* BATCH SUMMARY */
+    .batch-summary{background:#161b22;border:1px solid #21262d;border-radius:12px;padding:20px 24px;margin-bottom:32px;display:none}
+    .batch-summary h3{font-size:14px;color:#fff;font-weight:600;margin-bottom:14px}
+    .summary-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+    .summary-item{background:#0d1117;border-radius:8px;padding:14px;text-align:center}
+    .summary-item .val{font-size:22px;font-weight:700}
+    .summary-item .lbl{font-size:11px;color:#8b949e;margin-top:4px;text-transform:uppercase;letter-spacing:0.6px}
+    .batch-actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+    .btn-export{background:transparent;border:1px solid #30363d;color:#8b949e;border-radius:8px;padding:8px 18px;font-size:12px;font-weight:600;cursor:pointer;transition:all 0.2s}
+    .btn-export:hover{border-color:#6366f1;color:#6366f1}
+
+    /* HISTORY */
+    .history-card{background:#161b22;border:1px solid #21262d;border-radius:12px;overflow:hidden}
+    .history-header{padding:16px 22px;border-bottom:1px solid #21262d;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+    .history-header h3{font-size:14px;color:#fff;font-weight:600}
+    .history-controls{display:flex;gap:8px;align-items:center}
+    .search-input{background:#0d1117;border:1px solid #30363d;border-radius:8px;padding:7px 12px;color:#fff;font-size:12px;outline:none;width:180px}
+    .search-input:focus{border-color:#6366f1}
+    .filter-select{background:#0d1117;border:1px solid #30363d;border-radius:8px;padding:7px 12px;color:#fff;font-size:12px;outline:none;cursor:pointer}
+
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    thead th{background:#0d1117;padding:11px 18px;text-align:left;color:#8b949e;font-weight:500;font-size:12px;text-transform:uppercase;letter-spacing:0.6px}
+    tbody tr{border-top:1px solid #21262d;transition:background 0.15s;cursor:pointer}
+    tbody tr:hover{background:rgba(99,102,241,0.04)}
+    tbody td{padding:12px 18px;color:#cdd9e5}
+
+    .pill{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600}
+    .pill.phishing  {background:rgba(255,69,69,0.15);color:#ff4545}
+    .pill.legitimate{background:rgba(63,185,80,0.15);color:#3fb950}
+    .pill.uncertain {background:rgba(255,215,0,0.15);color:#ffd700}
+
+    .row-actions{display:flex;gap:6px}
+    .action-btn{background:transparent;border:1px solid #30363d;color:#8b949e;border-radius:6px;padding:4px 10px;font-size:11px;cursor:pointer;transition:all 0.2s;white-space:nowrap}
+    .action-btn:hover{border-color:#6366f1;color:#6366f1}
+    .action-btn.dl:hover{border-color:#3fb950;color:#3fb950}
+    .empty-state{text-align:center;padding:48px;color:#8b949e;font-size:14px}
+
+    /* FORENSIC MODAL */
+    .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:999;align-items:center;justify-content:center;padding:24px}
+    .modal-overlay.open{display:flex}
+    .modal{background:#161b22;border:1px solid #21262d;border-radius:16px;width:100%;max-width:720px;max-height:88vh;overflow-y:auto}
+    .modal-header{padding:22px 28px;border-bottom:1px solid #21262d;display:flex;justify-content:space-between;align-items:flex-start;position:sticky;top:0;background:#161b22;z-index:10}
+    .modal-header h2{font-size:17px;color:#fff;font-weight:700;margin-bottom:4px}
+    .modal-header p{font-size:12px;color:#8b949e}
+    .modal-close{background:transparent;border:none;color:#8b949e;font-size:22px;cursor:pointer;padding:2px 6px;border-radius:6px;transition:all 0.2s}
+    .modal-close:hover{background:#21262d;color:#fff}
+    .modal-body{padding:24px 28px}
+    .modal-footer{padding:18px 28px;border-top:1px solid #21262d;display:flex;gap:12px;justify-content:flex-end}
+
+    .modal-field{background:#0d1117;border-radius:8px;padding:12px 14px;margin-bottom:10px}
+    .modal-field label{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:0.6px;display:block;margin-bottom:4px}
+    .modal-field span{font-size:13px;color:#fff;font-weight:600;word-break:break-all}
+
+    .modal-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+    .modal-grid-3{grid-template-columns:repeat(3,1fr)}
+    .modal-section{margin-bottom:20px}
+    .modal-section-title{font-size:11px;color:#6366f1;text-transform:uppercase;letter-spacing:1px;font-weight:600;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid #21262d}
+
+    .verdict-badge{display:inline-flex;align-items:center;gap:8px;padding:10px 22px;border-radius:8px;font-size:18px;font-weight:700;margin-bottom:16px}
+    .verdict-badge.phishing  {background:rgba(255,69,69,0.15);color:#ff4545;border:1px solid rgba(255,69,69,0.3)}
+    .verdict-badge.legitimate{background:rgba(63,185,80,0.15);color:#3fb950;border:1px solid rgba(63,185,80,0.3)}
+    .verdict-badge.uncertain {background:rgba(255,215,0,0.15);color:#ffd700;border:1px solid rgba(255,215,0,0.3)}
+
+    .score-bar-wrap{background:#0d1117;border-radius:8px;height:8px;margin-bottom:20px;overflow:hidden}
+    .score-bar{height:100%;border-radius:8px;background:linear-gradient(90deg,#3fb950,#ffd700,#ff4545);transition:width 0.8s ease}
+
+    .auth-matrix{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+    .auth-item{background:#0d1117;border-radius:8px;padding:14px;text-align:center}
+    .auth-item label{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:0.8px;display:block;margin-bottom:8px}
+    .auth-pass{color:#3fb950;font-weight:700;font-size:15px}
+    .auth-fail{color:#ff4545;font-weight:700;font-size:15px}
+    .auth-na  {color:#8b949e;font-weight:700;font-size:15px}
+
+    .blockchain-box{background:#0d1117;border:1px solid #21262d;border-radius:8px;padding:14px}
+    .blockchain-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #21262d;font-size:12px}
+    .blockchain-row:last-child{border-bottom:none}
+    .blockchain-row label{color:#8b949e}
+    .blockchain-row span{color:#fff;font-weight:600;word-break:break-all;max-width:60%;text-align:right}
+
+    .intent-badge{display:inline-block;background:rgba(99,102,241,0.15);border:1px solid rgba(99,102,241,0.3);color:#818cf8;padding:5px 14px;border-radius:20px;font-size:12px;font-weight:600;margin-right:6px;margin-bottom:6px}
+
+    .btn-modal-dl{background:#6366f1;color:#fff;border:none;border-radius:8px;padding:10px 22px;font-size:13px;font-weight:700;cursor:pointer;transition:opacity 0.2s}
+    .btn-modal-dl:hover{opacity:0.88}
+    .btn-modal-close{background:transparent;color:#8b949e;border:1px solid #30363d;border-radius:8px;padding:10px 22px;font-size:13px;cursor:pointer;transition:all 0.2s}
+    .btn-modal-close:hover{border-color:#8b949e;color:#fff}
+
+    .spinner{display:inline-block;width:16px;height:16px;border:2px solid #21262d;border-top:2px solid #6366f1;border-radius:50%;animation:spin 0.6s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+
+    @media(max-width:900px){
+      .stats-grid{grid-template-columns:repeat(3,1fr)}
+      .summary-grid{grid-template-columns:repeat(2,1fr)}
+      .modal-grid,.modal-grid-3,.auth-matrix{grid-template-columns:1fr 1fr}
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-left">
+    <div class="nav-logo"><img src="assets/emailguard-icon-512.png" alt="EmailGuard AI logo"/><div>Email<span>Guard</span> AI</div></div>
+    <span class="nav-badge">🏢 Organisation</span>
+    <div class="org-tag">Team: <span id="orgName">—</span></div>
+  </div>
+  <div class="nav-right">
+    <div class="org-tag">Signed in as <span id="userEmail">—</span></div>
+    <button class="logout-btn" onclick="handleLogout()">Sign Out</button>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div class="main">
+
+  <div class="page-header">
+    <h1>Organisation Dashboard</h1>
+    <p>Batch analyze emails, view team forensic reports, and export compliance data.</p>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats-grid">
+    <div class="stat-card"><div class="stat-label">Total Analyzed</div><div class="stat-value cyan" id="statTotal">0</div></div>
+    <div class="stat-card"><div class="stat-label">Phishing</div><div class="stat-value red" id="statPhishing">0</div></div>
+    <div class="stat-card"><div class="stat-label">Legitimate</div><div class="stat-value green" id="statLegitimate">0</div></div>
+    <div class="stat-card"><div class="stat-label">Uncertain</div><div class="stat-value gold" id="statUncertain">0</div></div>
+    <div class="stat-card"><div class="stat-label">Batches Run</div><div class="stat-value purple" id="statBatches">0</div></div>
+  </div>
+
+  <!-- BATCH UPLOAD -->
+  <div class="section-title">Batch Email Analysis</div>
+
+  <div class="upload-area" id="dropZone"
+       ondragover="handleDragOver(event)"
+       ondragleave="handleDragLeave(event)"
+       ondrop="handleDrop(event)"
+       onclick="document.getElementById('fileInput').click()">
+    <div class="upload-icon">📧</div>
+    <h3>Drop multiple .eml files here</h3>
+    <p>Drag and drop up to 50 emails at once — analyzed sequentially with live progress</p>
+    <div class="upload-btns" onclick="event.stopPropagation()">
+      <button class="btn-primary" onclick="document.getElementById('fileInput').click()">
+        Choose Files
+      </button>
+      <button class="btn-secondary" id="startBatchBtn" onclick="startBatch()" style="display:none">
+        ▶ Start Batch Analysis
+      </button>
+      <button class="btn-secondary" id="clearQueueBtn" onclick="clearQueue()" style="display:none">
+        ✕ Clear Queue
+      </button>
+    </div>
+    <input type="file" id="fileInput" accept=".eml" multiple
+           onchange="handleFiles(event)" style="display:none"/>
+  </div>
+
+  <!-- QUEUE -->
+  <div class="queue-card" id="queueCard">
+    <div class="queue-header">
+      <h3>📋 Analysis Queue</h3>
+      <span id="queueProgress" style="font-size:12px;color:#8b949e">0 / 0 complete</span>
+    </div>
+    <div class="queue-list" id="queueList"></div>
+  </div>
+
+  <!-- BATCH SUMMARY -->
+  <div class="batch-summary" id="batchSummary">
+    <h3>✅ Batch Complete</h3>
+    <div class="summary-grid">
+      <div class="summary-item">
+        <div class="val cyan" id="bTotal">0</div>
+        <div class="lbl">Total</div>
+      </div>
+      <div class="summary-item">
+        <div class="val red" id="bPhishing">0</div>
+        <div class="lbl">Phishing</div>
+      </div>
+      <div class="summary-item">
+        <div class="val green" id="bLegitimate">0</div>
+        <div class="lbl">Legitimate</div>
+      </div>
+      <div class="summary-item">
+        <div class="val gold" id="bUncertain">0</div>
+        <div class="lbl">Uncertain</div>
+      </div>
+    </div>
+    <div class="batch-actions">
+      <button class="btn-export" onclick="exportBatchCSV()">⬇️ Export Batch CSV</button>
+      <button class="btn-export" onclick="exportBatchJSON()">⬇️ Export Batch JSON</button>
+      <button class="btn-export" onclick="resetBatch()">🔄 New Batch</button>
+    </div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="section-title">Team Analysis History</div>
+  <div class="history-card">
+    <div class="history-header">
+      <h3>All Analyses</h3>
+      <div class="history-controls">
+        <input class="search-input" type="text" placeholder="Search files, IP, country..."
+               oninput="filterHistory()" id="historySearch"/>
+        <select class="filter-select" id="historyFilter" onchange="filterHistory()">
+          <option value="all">All Verdicts</option>
+          <option value="PHISHING">Phishing</option>
+          <option value="LEGITIMATE">Legitimate</option>
+          <option value="UNCERTAIN">Uncertain</option>
+        </select>
+        <button class="btn-export" onclick="exportAllCSV()">⬇️ Export All CSV</button>
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>File Name</th>
+          <th>Verdict</th>
+          <th>Score</th>
+          <th>Origin IP</th>
+          <th>Country</th>
+          <th>Analyzed By</th>
+          <th>Date</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="historyBody">
+        <tr><td colspan="8"><div class="empty-state">No analyses yet. Start your first batch above.</div></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<!-- FORENSIC MODAL -->
+<div class="modal-overlay" id="forensicModal" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <h2 id="mFile">Forensic Report</h2>
+        <p id="mMeta">—</p>
+      </div>
+      <button class="modal-close" onclick="closeModalDirect()">✕</button>
+    </div>
+    <div class="modal-body">
+
+      <div id="mVerdict" class="verdict-badge">—</div>
+      <div class="score-bar-wrap"><div class="score-bar" id="mScoreBar" style="width:0%"></div></div>
+
+      <div class="modal-section">
+        <div class="modal-section-title">AI Detection Scores</div>
+        <div class="modal-grid modal-grid-3">
+          <div class="modal-field"><label>Fusion Score</label><span id="mFusion">—</span></div>
+          <div class="modal-field"><label>DeBERTa</label><span id="mDeberta">—</span></div>
+          <div class="modal-field"><label>XGBoost</label><span id="mXgboost">—</span></div>
+        </div>
+      </div>
+
+      <div class="modal-section">
+        <div class="modal-section-title">Email Identity</div>
+        <div class="modal-grid">
+          <div class="modal-field"><label>From</label><span id="mFrom">—</span></div>
+          <div class="modal-field"><label>Reply-To</label><span id="mReplyTo">—</span></div>
+          <div class="modal-field"><label>Sender Domain</label><span id="mDomain">—</span></div>
+          <div class="modal-field"><label>Domain Age</label><span id="mDomainAge">—</span></div>
+        </div>
+      </div>
+
+      <div class="modal-section">
+        <div class="modal-section-title">Authentication Matrix</div>
+        <div class="auth-matrix">
+          <div class="auth-item"><label>SPF</label><div id="mSPF" class="auth-na">—</div></div>
+          <div class="auth-item"><label>DKIM</label><div id="mDKIM" class="auth-na">—</div></div>
+          <div class="auth-item"><label>DMARC</label><div id="mDMARC" class="auth-na">—</div></div>
+        </div>
+      </div>
+
+      <div class="modal-section">
+        <div class="modal-section-title">GeoIntelligence</div>
+        <div class="modal-grid modal-grid-3">
+          <div class="modal-field"><label>Origin IP</label><span id="mIP">—</span></div>
+          <div class="modal-field"><label>Country</label><span id="mCountry">—</span></div>
+          <div class="modal-field"><label>ISP / ASN</label><span id="mISP">—</span></div>
+        </div>
+      </div>
+
+      <div class="modal-section">
+        <div class="modal-section-title">Detected Intent</div>
+        <div id="mIntents">—</div>
+      </div>
+
+      <div class="modal-section">
+        <div class="modal-section-title">Blockchain Anchor</div>
+        <div class="blockchain-box">
+          <div class="blockchain-row"><label>SHA-256 Hash</label><span id="mHash">—</span></div>
+          <div class="blockchain-row"><label>IPFS CID</label><span id="mIPFS">—</span></div>
+          <div class="blockchain-row"><label>Tx Hash (Sepolia)</label><span id="mTx">—</span></div>
+        </div>
+      </div>
+
+    </div>
+    <div class="modal-footer">
+      <button class="btn-modal-close" onclick="closeModalDirect()">Close</button>
+      <button class="btn-modal-dl" id="mDownloadBtn">⬇️ Download JSON</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { supabase } from './js/supabase-config.js'
+
+  const BACKEND_URL  = 'https://thouseef68--emailguard-api-web.modal.run'
+  const MAX_BATCH    = 50
+
+  let session      = null
+  let orgName      = ''
+  let queue        = []        // {file, status, result}
+  let batchId      = null
+  let batchResults = []
+  let historyData  = []
+  let currentModalIdx = null
+
+  // ── AUTH ────────────────────────────────────────────────
+  const { data: { session: s } } = await supabase.auth.getSession()
+  if (!s) { window.location.href = 'org-login.html' }
+
+  session = s
+  orgName = s.user.user_metadata?.org_name || s.user.email.split('@')[1]
+
+  document.getElementById('userEmail').textContent = s.user.email
+  document.getElementById('orgName').textContent   = orgName
+
+  loadHistory()
+
+  window.handleLogout = async function () {
+    await supabase.auth.signOut()
+    window.location.href = 'org-login.html'
+  }
+
+  // ── DRAG & DROP ─────────────────────────────────────────
+  window.handleDragOver = function (e) {
+    e.preventDefault()
+    document.getElementById('dropZone').classList.add('dragover')
+  }
+  window.handleDragLeave = function () {
+    document.getElementById('dropZone').classList.remove('dragover')
+  }
+  window.handleDrop = function (e) {
+    e.preventDefault()
+    document.getElementById('dropZone').classList.remove('dragover')
+    addFilesToQueue([...e.dataTransfer.files].filter(f => f.name.endsWith('.eml')))
+  }
+  window.handleFiles = function (e) {
+    addFilesToQueue([...e.target.files])
+    e.target.value = ''
+  }
+
+  function addFilesToQueue(files) {
+    if (queue.length + files.length > MAX_BATCH) {
+      alert(`Maximum ${MAX_BATCH} files per batch.`)
+      return
+    }
+    files.forEach(file => {
+      queue.push({ file, status: 'waiting', result: null })
+    })
+    renderQueue()
+    document.getElementById('startBatchBtn').style.display = queue.length ? 'inline-block' : 'none'
+    document.getElementById('clearQueueBtn').style.display = queue.length ? 'inline-block' : 'none'
+    document.getElementById('queueCard').style.display     = queue.length ? 'block' : 'none'
+  }
+
+  // ── RENDER QUEUE ─────────────────────────────────────────
+  function renderQueue() {
+    const list = document.getElementById('queueList')
+    list.innerHTML = queue.map((item, i) => `
+      <div class="queue-item" id="qi-${i}">
+        <div class="queue-item-top">
+          <span class="queue-filename">📧 ${item.file.name}</span>
+          <span class="queue-status ${item.status}" id="qs-${i}">
+            ${item.status === 'waiting'   ? 'Waiting'
+            : item.status === 'analyzing' ? 'Analyzing...'
+            : item.status === 'phishing'  ? '🚨 PHISHING'
+            : item.status === 'legitimate'? '✅ LEGITIMATE'
+            : item.status === 'uncertain' ? '⚠️ UNCERTAIN'
+            : '❌ Error'}
+          </span>
+        </div>
+        <div class="progress-bar-wrap">
+          <div class="progress-bar ${item.status === 'error' ? 'fail' : item.status !== 'waiting' && item.status !== 'analyzing' ? 'done' : ''}"
+               id="qp-${i}"
+               style="width:${item.status === 'waiting' ? '0' : item.status === 'analyzing' ? '60' : '100'}%">
+          </div>
+        </div>
+        ${item.result ? `<div class="queue-meta">Score: ${(item.result.score*100).toFixed(1)}% · IP: ${item.result.origin_ip||'—'} · ${item.result.origin_country||'—'}</div>` : ''}
+      </div>
+    `).join('')
+
+    const done = queue.filter(q => q.status !== 'waiting' && q.status !== 'analyzing').length
+    document.getElementById('queueProgress').textContent = `${done} / ${queue.length} complete`
+  }
+
+  // ── START BATCH ─────────────────────────────────────────
+  window.startBatch = async function () {
+    if (!queue.length) return
+
+    batchId      = `batch_${Date.now()}`
+    batchResults = []
+
+    document.getElementById('startBatchBtn').style.display = 'none'
+    document.getElementById('clearQueueBtn').style.display = 'none'
+    document.getElementById('batchSummary').style.display  = 'none'
+
+    for (let i = 0; i < queue.length; i++) {
+      queue[i].status = 'analyzing'
+      renderQueue()
+
+      // Animate progress
+      const bar = document.getElementById(`qp-${i}`)
+      if (bar) bar.style.width = '60%'
+
+      try {
+        const formData = new FormData()
+        formData.append('file', queue[i].file)
+
+        const res  = await fetch(`${BACKEND_URL}/analyze`, {
+          method:  'POST',
+          headers: session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {},
+          body:    formData
+        })
+        const data = await res.json()
+        if (!res.ok) throw new Error(data.detail || `Server error ${res.status}`)
+        delete data.report_text            // the formal text report is rebuilt on demand; do not store it twice
+
+        // final verdict comes from the AI analyst; "needs review" is shown as UNCERTAIN on this page
+        const rawVerdict = String(data.final_verdict || data.verdict || 'UNCERTAIN').toUpperCase()
+        const verdict    = (rawVerdict === 'HUMAN_REVIEW' || rawVerdict === 'HITL_QUEUE') ? 'UNCERTAIN' : rawVerdict
+        const score      = data.text_structural?.fusion?.fused_probability ?? data.fusion_score ?? data.score ?? 0
+        const originIp   = data.geoip?.originating_ip || data.smtp_chain?.originating_ip || data.origin_ip || null
+        const originCtry = data.geoip?.location?.country || data.origin_country || null
+
+        queue[i].status = verdict === 'PHISHING'   ? 'phishing'
+                        : verdict === 'LEGITIMATE' ? 'legitimate'
+                        : 'uncertain'
+
+        queue[i].result = {
+          verdict, score,
+          origin_ip     : originIp   || '—',
+          origin_country: originCtry || '—',
+          full_report   : data
+        }
+
+        batchResults.push({
+          file_name     : queue[i].file.name,
+          verdict, score,
+          origin_ip     : originIp   || null,
+          origin_country: originCtry || null,
+          full_report   : data,
+          batch_id      : batchId,
+          org_name      : orgName,
+          user_id       : session.user.id,
+          created_at    : new Date().toISOString()
+        })
+
+        // Save to Supabase
+        await supabase.from('org_analyses').insert({
+          file_name     : queue[i].file.name,
+          verdict, score,
+          origin_ip     : originIp   || null,
+          origin_country: originCtry || null,
+          full_report   : data,
+          batch_id      : batchId,
+          org_name      : orgName,
+          user_id       : session.user.id,
+          created_at    : new Date().toISOString()
+        })
+
+      } catch (err) {
+        queue[i].status = 'error'
+        queue[i].result = null
+      }
+
+      const bar2 = document.getElementById(`qp-${i}`)
+      if (bar2) bar2.style.width = '100%'
+
+      renderQueue()
+    }
+
+    // Show summary
+    showBatchSummary()
+    loadHistory()
+  }
+
+  function showBatchSummary() {
+    const p = batchResults.filter(r => r.verdict === 'PHISHING').length
+    const l = batchResults.filter(r => r.verdict === 'LEGITIMATE').length
+    const u = batchResults.filter(r => r.verdict === 'UNCERTAIN').length
+
+    document.getElementById('bTotal').textContent     = batchResults.length
+    document.getElementById('bPhishing').textContent  = p
+    document.getElementById('bLegitimate').textContent= l
+    document.getElementById('bUncertain').textContent = u
+    document.getElementById('batchSummary').style.display = 'block'
+
+    updateStats()
+  }
+
+  window.clearQueue = function () {
+    queue = []
+    batchResults = []
+    document.getElementById('queueCard').style.display     = 'none'
+    document.getElementById('batchSummary').style.display  = 'none'
+    document.getElementById('startBatchBtn').style.display = 'none'
+    document.getElementById('clearQueueBtn').style.display = 'none'
+  }
+
+  window.resetBatch = function () {
+    clearQueue()
+  }
+
+  // ── BATCH EXPORTS ───────────────────────────────────────
+  window.exportBatchCSV = function () {
+    if (!batchResults.length) return
+    const headers = ['File','Verdict','Score (%)','Origin IP','Country','Date']
+    const rows = batchResults.map(r => [
+      r.file_name, r.verdict,
+      r.score ? (r.score*100).toFixed(1) : '',
+      r.origin_ip||'', r.origin_country||'',
+      new Date(r.created_at).toLocaleString('en-IN')
+    ])
+    downloadCSV([headers,...rows], `Batch_${batchId}`)
+  }
+
+  window.exportBatchJSON = function () {
+    if (!batchResults.length) return
+    downloadJSON(batchResults, `Batch_${batchId}`)
+  }
+
+  // ── HISTORY ─────────────────────────────────────────────
+  async function loadHistory() {
+    const { data } = await supabase
+      .from('org_analyses')
+      .select('*')
+      .eq('org_name', orgName)
+      .order('created_at', { ascending: false })
+      .limit(200)
+
+    historyData = data || []
+    renderHistory(historyData)
+    updateStats()
+  }
+
+  function renderHistory(data) {
+    const tbody = document.getElementById('historyBody')
+    if (!data || data.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state">No analyses yet. Start your first batch above.</div></td></tr>`
+      return
+    }
+    tbody.innerHTML = data.map((row, i) => `
+      <tr onclick="openModal(${i})">
+        <td>📧 ${row.file_name||'—'}</td>
+        <td><span class="pill ${(row.verdict||'').toLowerCase()}">${row.verdict||'—'}</span></td>
+        <td>${row.score ? (row.score*100).toFixed(1)+'%' : '—'}</td>
+        <td>${row.origin_ip||'—'}</td>
+        <td>${row.origin_country||'—'}</td>
+        <td style="color:#8b949e;font-size:12px">${row.user_id?.slice(0,8)+'...'||'—'}</td>
+        <td>${new Date(row.created_at).toLocaleDateString('en-IN')}</td>
+        <td>
+          <div class="row-actions" onclick="event.stopPropagation()">
+            <button class="action-btn" onclick="openModal(${i})">🔍 View</button>
+            <button class="action-btn dl" onclick="downloadRow(${i})">⬇️ JSON</button>
+          </div>
+        </td>
+      </tr>
+    `).join('')
+  }
+
+  function updateStats() {
+    document.getElementById('statTotal').textContent     = historyData.length
+    document.getElementById('statPhishing').textContent  = historyData.filter(r=>r.verdict==='PHISHING').length
+    document.getElementById('statLegitimate').textContent= historyData.filter(r=>r.verdict==='LEGITIMATE').length
+    document.getElementById('statUncertain').textContent = historyData.filter(r=>r.verdict==='UNCERTAIN').length
+    const batches = [...new Set(historyData.map(r=>r.batch_id).filter(Boolean))]
+    document.getElementById('statBatches').textContent  = batches.length
+  }
+
+  window.filterHistory = function () {
+    const q = document.getElementById('historySearch').value.toLowerCase()
+    const v = document.getElementById('historyFilter').value
+    renderHistory(historyData.filter(r => {
+      const mQ = !q ||
+        (r.file_name||'').toLowerCase().includes(q) ||
+        (r.origin_ip||'').toLowerCase().includes(q) ||
+        (r.origin_country||'').toLowerCase().includes(q)
+      const mV = v === 'all' || r.verdict === v
+      return mQ && mV
+    }))
+  }
+
+  window.exportAllCSV = function () {
+    if (!historyData.length) return alert('No data.')
+    const headers = ['File','Verdict','Score (%)','Origin IP','Country','Batch ID','Date']
+    const rows = historyData.map(r => [
+      r.file_name||'', r.verdict||'',
+      r.score?(r.score*100).toFixed(1):'',
+      r.origin_ip||'', r.origin_country||'',
+      r.batch_id||'',
+      new Date(r.created_at).toLocaleString('en-IN')
+    ])
+    downloadCSV([headers,...rows], `OrgHistory_${orgName}`)
+  }
+
+  // ── FORENSIC MODAL ──────────────────────────────────────
+  window.openModal = function (i) {
+    const row = historyData[i]
+    if (!row) return
+    currentModalIdx = i
+    const r       = row.full_report || row
+    const verdict = (row.verdict || 'UNCERTAIN').toUpperCase()
+    const score   = row.score ?? 0
+
+    document.getElementById('mFile').textContent = row.file_name || 'Report'
+    document.getElementById('mMeta').textContent =
+      `Batch: ${row.batch_id||'—'} · ${new Date(row.created_at).toLocaleString('en-IN')}`
+
+    const vEl = document.getElementById('mVerdict')
+    vEl.className   = `verdict-badge ${verdict.toLowerCase()}`
+    vEl.textContent = verdict === 'PHISHING' ? '🚨 PHISHING DETECTED'
+      : verdict === 'LEGITIMATE' ? '✅ LEGITIMATE' : '⚠️ UNCERTAIN'
+
+    document.getElementById('mScoreBar').style.width = `${(score*100).toFixed(0)}%`
+    document.getElementById('mFusion').textContent   = `${(score*100).toFixed(1)}%`
+    document.getElementById('mDeberta').textContent  = r.deberta_score ? `${(r.deberta_score*100).toFixed(1)}%` : '—'
+    document.getElementById('mXgboost').textContent  = r.xgboost_score ? `${(r.xgboost_score*100).toFixed(1)}%` : '—'
+    document.getElementById('mFrom').textContent     = r.sender_email  || r.from || '—'
+    document.getElementById('mReplyTo').textContent  = r.reply_to      || '—'
+    document.getElementById('mDomain').textContent   = r.sender_domain || '—'
+    document.getElementById('mDomainAge').textContent= r.domain_age_days ? `${r.domain_age_days} days` : '—'
+
+    const ac = v => !v||v==='N/A'?'auth-na':v.toLowerCase().includes('pass')?'auth-pass':'auth-fail'
+    const as = v => !v||v==='N/A'?'—':v.toLowerCase().includes('pass')?'✅ PASS':'❌ FAIL'
+
+    const spf=document.getElementById('mSPF');   spf.className=ac(r.spf_result);   spf.textContent=as(r.spf_result)
+    const dkim=document.getElementById('mDKIM'); dkim.className=ac(r.dkim_result);  dkim.textContent=as(r.dkim_result)
+    const dmarc=document.getElementById('mDMARC');dmarc.className=ac(r.dmarc_result);dmarc.textContent=as(r.dmarc_result)
+
+    document.getElementById('mIP').textContent      = row.origin_ip     || r.origin_ip     || '—'
+    document.getElementById('mCountry').textContent = row.origin_country || r.origin_country|| '—'
+    document.getElementById('mISP').textContent     = r.origin_isp      || r.origin_asn    || '—'
+
+    const intents = r.detected_intents || r.intents || []
+    document.getElementById('mIntents').innerHTML = intents.length
+      ? intents.map(i=>`<span class="intent-badge">${i}</span>`).join('')
+      : '<span style="color:#8b949e;font-size:13px">None detected</span>'
+
+    document.getElementById('mHash').textContent = r.sha256_hash || '—'
+    document.getElementById('mIPFS').textContent = r.ipfs_cid    || '—'
+    document.getElementById('mTx').textContent   = r.tx_hash     || '—'
+
+    document.getElementById('mDownloadBtn').onclick = () => downloadRow(i)
+    document.getElementById('forensicModal').classList.add('open')
+  }
+
+  window.closeModal = function (e) {
+    if (e.target.id === 'forensicModal') closeModalDirect()
+  }
+  window.closeModalDirect = function () {
+    document.getElementById('forensicModal').classList.remove('open')
+  }
+
+  window.downloadRow = function (i) {
+    const row = historyData[i]
+    if (!row) return
+    downloadJSON(row.full_report || row, row.file_name || `report_${i}`)
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeModalDirect()
+  })
+
+  // ── HELPERS ─────────────────────────────────────────────
+  function downloadCSV(data, name) {
+    const csv  = data.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n')
+    const blob = new Blob([csv],{type:'text/csv'})
+    const url  = URL.createObjectURL(blob)
+    const a    = document.createElement('a')
+    a.href=url; a.download=`${name}_${Date.now()}.csv`; a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  function downloadJSON(data, name) {
+    const blob = new Blob([JSON.stringify(data,null,2)],{type:'application/json'})
+    const url  = URL.createObjectURL(blob)
+    const a    = document.createElement('a')
+    a.href=url; a.download=`${name.replace('.eml','')}_${Date.now()}.json`; a.click()
+    URL.revokeObjectURL(url)
+  }
+</script>
+
+</body>
+</html>
